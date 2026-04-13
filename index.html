@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Equipos</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b3c49">
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<style>
+body{margin:0;background:#111;color:white;text-align:center;font-family:Arial}
+header{background:#0b3c49;padding:10px}
+#reader{width:100%}
+</style>
+</head>
+
+<body>
+
+<header><h2>Escaneo QR</h2></header>
+
+<div id="inicio">
+<input id="nombre" placeholder="Nombre">
+<input id="apellido" placeholder="Apellido">
+<button onclick="iniciar()">Iniciar</button>
+</div>
+
+<div id="app" style="display:none">
+<div id="estado">Escanea EQUIPO</div>
+<div id="reader"></div>
+</div>
+
+<script>
+let usuario="", estado="equipo", equipo="", curso="";
+let registros = JSON.parse(localStorage.getItem("registros")) || [];
+
+function iniciar(){
+ let n=nombre.value, a=apellido.value;
+ if(!n||!a){alert("Completa datos");return;}
+ usuario=n+" "+a;
+ inicio.style.display="none";
+ app.style.display="block";
+ start();
+}
+
+function beep(){
+ let a=new Audio("https://actions.google.com/sounds/v1/beeps/beep_short.ogg");
+ a.play();
+ if(navigator.vibrate) navigator.vibrate(100);
+}
+
+function guardar(){
+ registros.push({usuario,equipo,curso,fecha:new Date().toLocaleString()});
+ localStorage.setItem("registros", JSON.stringify(registros));
+ equipo="";curso="";
+ estado="equipo";
+ estadoTxt();
+}
+
+function estadoTxt(){
+ document.getElementById("estado").innerText = estado==="equipo"?"Escanea EQUIPO":"Escanea CURSO";
+}
+
+function start(){
+ const qr=new Html5Qrcode("reader");
+ qr.start({facingMode:"environment"},{fps:10,qrbox:250},txt=>{
+  beep();
+  if(estado==="equipo"){
+    equipo=txt; estado="curso"; estadoTxt();
+  } else {
+    curso=txt; guardar();
+  }
+ });
+}
+
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.register("service-worker.js");
+}
+</script>
+
+</body>
+</html>
